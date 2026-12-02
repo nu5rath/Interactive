@@ -1,5 +1,4 @@
-﻿// IDialogueProvider.cs
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 
 public interface IDialogueProvider
 {

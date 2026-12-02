@@ -1,5 +1,4 @@
-﻿// DialogueGraph.cs
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "VR Museum/Dialogue Graph", fileName = "NewDialogueGraph")]

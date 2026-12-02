@@ -1,5 +1,4 @@
-﻿// BranchingDialogueProvider.cs
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 
 public class BranchingDialogueProvider : IDialogueProvider
 {
