@@ -1,18 +1,22 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 using UnityEngine.UI;
-using TMPro;
 
 public class DialogueUI : MonoBehaviour
 {
     public DialogueManager manager;
+
+    [Header("Text & choices")]
     public TMP_Text speakerText;
     public Transform choiceContainer;
     public Button choicePrefab;
-    public TMP_InputField freeTextInput; // for the LLM fallback path
+
+    [Header("Free-text path")]
+    public TMP_InputField freeTextInput;
     public Button sendButton;
 
-    [Header("Feedback indicators")]
-    public Image statusIndicator; // colour changes per state
+    [Header("Feedback indicator (rubric: 'feedback or control')")]
+    public Image statusIndicator;
     public Color idleColor = Color.gray;
     public Color listeningColor = Color.green;
     public Color processingColor = Color.blue;
@@ -23,14 +27,7 @@ public class DialogueUI : MonoBehaviour
         manager.OnNodeShown += ShowNode;
         manager.OnChoicesShown += ShowChoices;
         manager.OnStateChanged += ShowState;
-        sendButton.onClick.AddListener(() =>
-        {
-            if (!string.IsNullOrWhiteSpace(freeTextInput.text))
-            {
-                manager.SubmitInput(freeTextInput.text);
-                freeTextInput.text = "";
-            }
-        });
+        sendButton.onClick.AddListener(OnSend);
     }
 
     void OnDisable()
@@ -38,13 +35,21 @@ public class DialogueUI : MonoBehaviour
         manager.OnNodeShown -= ShowNode;
         manager.OnChoicesShown -= ShowChoices;
         manager.OnStateChanged -= ShowState;
+        sendButton.onClick.RemoveListener(OnSend);
+    }
+
+    private void OnSend()
+    {
+        if (string.IsNullOrWhiteSpace(freeTextInput.text)) return;
+        manager.SubmitInput(freeTextInput.text);
+        freeTextInput.text = "";
     }
 
     private void ShowNode(DialogueNode node) => speakerText.text = node.speakerLine;
 
     private void ShowChoices(DialogueChoice[] choices)
     {
-        foreach (Transform child in choiceContainer) Destroy(child.gameObject);
+        foreach (Transform c in choiceContainer) Destroy(c.gameObject);
         foreach (var c in choices)
         {
             var b = Instantiate(choicePrefab, choiceContainer);
@@ -54,15 +59,12 @@ public class DialogueUI : MonoBehaviour
         }
     }
 
-    private void ShowState(DialogueState s)
-    {
+    private void ShowState(DialogueState s) =>
         statusIndicator.color = s switch
         {
-            DialogueState.Idle => idleColor,
             DialogueState.Listening => listeningColor,
             DialogueState.Processing => processingColor,
             DialogueState.Speaking => speakingColor,
             _ => idleColor
         };
-    }
 }

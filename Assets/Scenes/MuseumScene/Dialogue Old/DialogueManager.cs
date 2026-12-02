@@ -11,7 +11,6 @@ public class DialogueManager : MonoBehaviour
     [Header("Providers")]
     public bool useLLMFallback = true;
 
-    [Header("State")]
     public DialogueState State { get; private set; } = DialogueState.Idle;
     public DialogueNode CurrentNode { get; private set; }
 
@@ -19,53 +18,43 @@ public class DialogueManager : MonoBehaviour
     public event Action<DialogueNode> OnNodeShown;
     public event Action<DialogueChoice[]> OnChoicesShown;
 
-    private IDialogueProvider _branchProvider;
-    private IDialogueProvider _fallbackProvider;
+    private IDialogueProvider _branch;
+    private IDialogueProvider _fallback;
 
     void Awake()
     {
         if (graph != null) graph.BuildLookup();
-        _branchProvider = new BranchingDialogueProvider();
-        _fallbackProvider = new LLMFallbackProvider();
+        _branch = new BranchingDialogueProvider();
+        _fallback = new LLMFallbackProvider();
     }
 
-    public void StartConversation()
-    {
-        ShowNode(graph.Get(graph.startNodeId));
-    }
+    public void StartConversation() => ShowNode(graph.Get(graph.startNodeId));
 
-    // Called by a UI button, or by speech-to-text result
+    /// <summary>Call from a UI button, or from your speech-to-text result handler.</summary>
     public async void SubmitInput(string input)
     {
-        if (State == DialogueState.Processing) return;
-
+        if (State == DialogueState.Processing || string.IsNullOrWhiteSpace(input)) return;
         SetState(DialogueState.Processing);
-
-        DialogueNode resolved = await _branchProvider.ResolveAsync(input, currentExhibitId, graph);
-
-        if (resolved == null && useLLMFallback)
-            resolved = await _fallbackProvider.ResolveAsync(input, currentExhibitId, graph);
-
-        if (resolved == null)
+        try
         {
-            Debug.LogWarning("[Dialogue] Unresolved input, returning to idle.");
-            SetState(DialogueState.Idle);
-            return;
+            DialogueNode resolved = await _branch.ResolveAsync(input, currentExhibitId, graph);
+            if (resolved == null && useLLMFallback)
+                resolved = await _fallback.ResolveAsync(input, currentExhibitId, graph);
+            if (resolved == null) { SetState(DialogueState.Idle); return; }
+            ShowNode(resolved);
         }
-
-        ShowNode(resolved);
+        catch (Exception e)
+        {
+            Debug.LogError($"[Dialogue] {e}");
+            SetState(DialogueState.Idle);
+        }
     }
 
-    // Called when visitor clicks a choice button
     public void SelectChoice(DialogueChoice choice)
     {
-        if (string.IsNullOrEmpty(choice.nextNodeId))
-        {
-            SetState(DialogueState.Idle);
-            return;
-        }
-        var next = graph.Get(choice.nextNodeId);
-        if (next != null) ShowNode(next);
+        var next = graph.Get(choice?.nextNodeId);
+        if (next == null) { SetState(DialogueState.Idle); return; }
+        ShowNode(next);
     }
 
     private void ShowNode(DialogueNode node)
@@ -74,15 +63,12 @@ public class DialogueManager : MonoBehaviour
         SetState(DialogueState.Speaking);
         OnNodeShown?.Invoke(node);
         OnChoicesShown?.Invoke(node.choices.ToArray());
-        // In a real build you'd drive TTS here and return to Listening when done.
-        // For the simulator demo we return to Listening after a short delay.
+
+        // SIMULATED: replace with a real TTS completion callback in a headset build.
         Invoke(nameof(AfterSpeaking), 1.5f);
     }
 
-    private void AfterSpeaking()
-    {
-        SetState(DialogueState.Listening);
-    }
+    private void AfterSpeaking() => SetState(DialogueState.Listening);
 
     private void SetState(DialogueState s)
     {
