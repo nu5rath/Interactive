@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "VR Museum/Dialogue Graph", fileName = "NewDialogueGraph")]
@@ -15,26 +16,25 @@ public class DialogueGraph : ScriptableObject
         foreach (var n in nodes) _lookup[n.id] = n;
     }
 
-    public DialogueNode Get(string id)
+    /// <summary>Highest-scoring keyword match for free-text input. Null if none.</summary>
+    public DialogueNode FindByKeyword(string input, string exhibitId = null)
     {
-        if (_lookup == null) BuildLookup();
-        return _lookup.TryGetValue(id, out var n) ? n : null;
-    }
-
-    public DialogueNode FindByKeyword(string keyword, string exhibitId = null)
-    {
-        if (string.IsNullOrEmpty(keyword)) return null;
-        keyword = keyword.ToLowerInvariant();
+        if (string.IsNullOrEmpty(input)) return null;
+        input = input.ToLowerInvariant();
+        DialogueNode best = null;
+        int bestScore = 0;
         foreach (var n in nodes)
         {
-            if (exhibitId != null && n.exhibitId != exhibitId) continue;
-            foreach (var c in n.choices)
-            {
-                if (!string.IsNullOrEmpty(c.intentKeyword) &&
-                    keyword.Contains(c.intentKeyword.ToLowerInvariant()))
-                    return Get(c.nextNodeId);
-            }
+            if (!string.IsNullOrEmpty(exhibitId)
+                && !string.IsNullOrEmpty(n.exhibitId)
+                && n.exhibitId != exhibitId) continue;
+
+            int score = 0;
+            foreach (var k in n.matchKeywords ?? Array.Empty<string>())
+                if (!string.IsNullOrEmpty(k) && input.Contains(k.ToLowerInvariant())) score++;
+
+            if (score > bestScore) { bestScore = score; best = n; }
         }
-        return null;
+        return best;
     }
 }
