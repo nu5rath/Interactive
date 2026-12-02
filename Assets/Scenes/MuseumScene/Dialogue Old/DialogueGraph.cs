@@ -5,8 +5,8 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "VR Museum/Dialogue Graph", fileName = "NewDialogueGraph")]
 public class DialogueGraph : ScriptableObject
 {
-    public List<DialogueNode> nodes = new List<DialogueNode>();
     public string startNodeId = "intro";
+    public List<DialogueNode> nodes = new List<DialogueNode>();
 
     private Dictionary<string, DialogueNode> _lookup;
 
@@ -14,6 +14,12 @@ public class DialogueGraph : ScriptableObject
     {
         _lookup = new Dictionary<string, DialogueNode>();
         foreach (var n in nodes) _lookup[n.id] = n;
+    }
+
+    public DialogueNode Get(string id)
+    {
+        if (_lookup == null) BuildLookup();
+        return !string.IsNullOrEmpty(id) && _lookup.TryGetValue(id, out var n) ? n : null;
     }
 
     /// <summary>Highest-scoring keyword match for free-text input. Null if none.</summary>
