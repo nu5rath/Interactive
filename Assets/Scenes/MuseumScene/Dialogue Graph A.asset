@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16fae617fdbe9694ba5789b7ae69cf08, type: 3}
+  m_Name: Dialogue Graph A
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueGraph
+  startNodeId: intro
+  nodes:
+  - id: intro
+    speakerLine: '"Welcome! Approach an exhibit?"'
+    exhibitId: 
+    matchKeywords: []
+    choices:
+    - label: '"Tell mee about this vase!"'
+      nextNodeId: vase_intro
+    isFallbackNode: 0
+  - id: vase_intro
+    speakerLine: '"This amphora is from the 5th century BCE."'
+    exhibitId: vase
+    matchKeywords:
+    - 'vase '
+    - amphora
+    - pot
+    choices:
+    - label: '"What was it used for?"'
+      nextNodeId: vase_use
+    - label: '"Why is it cracked?"'
+      nextNodeId: vase_cracked
+    isFallbackNode: 0
+  - id: vase_use
+    speakerLine: '"It carried olive oil along the trade routes."'
+    exhibitId: vase
+    matchKeywords:
+    - used
+    - purpose
+    - carry
+    choices:
+    - label: '"Tell me more"'
+      nextNodeId: vase_intro
+    isFallbackNode: 0
+  - id: vase_crack
+    speakerLine: '"The crack is from excavation."'
+    exhibitId: vase
+    matchKeywords:
+    - crack
+    - broken
+    - damage
+    choices:
+    - label: '"Tell me more"'
+      nextNodeId: vase_intro
+    isFallbackNode: 0
+  - id: vase_fallback
+    speakerLine: '"I''m not sure! Try asking what it was used for."'
+    exhibitId: vase
+    matchKeywords: []
+    choices: []
+    isFallbackNode: 1
